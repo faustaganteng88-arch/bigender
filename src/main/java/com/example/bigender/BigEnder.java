@@ -162,6 +162,7 @@ public class BigEnder implements ModInitializer {
             closed = true;
             release(big);
             if (lidPos != null) lidClose(lidLevel, lidPos);
+            else if (player instanceof ServerPlayer sp) soundTo(sp, "minecraft:block.ender_chest.close");
         }
     }
 
@@ -173,6 +174,7 @@ public class BigEnder implements ModInitializer {
                 Component.literal(title))).isPresent();
         if (!opened) { release(c); return; }
         if (lidPos != null) lidOpen(lidLevel, lidPos);
+        else soundTo(viewer, "minecraft:block.ender_chest.open");
     }
 
     // ---- lid animation + sound for the real ender chest block ------------
@@ -189,6 +191,12 @@ public class BigEnder implements ModInitializer {
         if (n <= 0) { lidViewers.remove(key(lvl, pos)); n = 0; }
         lvl.blockEvent(pos, lvl.getBlockState(pos).getBlock(), 1, n);
         if (n == 0) sound(lvl, pos, "minecraft:block.ender_chest.close");
+    }
+
+    /** Plays a sound to just this player (used for /ec and /invsee, which have no chest block). */
+    static void soundTo(ServerPlayer p, String id) {
+        SoundEvent se = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(id));
+        if (se != null) p.playNotifySound(se, SoundSource.BLOCKS, 0.5f, p.getRandom().nextFloat() * 0.1f + 0.9f);
     }
 
     static void sound(ServerLevel lvl, BlockPos pos, String id) {
@@ -297,6 +305,12 @@ public class BigEnder implements ModInitializer {
             if (readOnly || (index >= 0 && index < 54 && InvContainer.locked(index))) return ItemStack.EMPTY;
             return super.quickMoveStack(player, index);
         }
+
+        @Override
+        public void removed(Player player) {
+            super.removed(player);
+            if (player instanceof ServerPlayer sp) soundTo(sp, "minecraft:block.chest.close");
+        }
     }
 
     static int invsee(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -307,6 +321,7 @@ public class BigEnder implements ModInitializer {
         viewer.openMenu(new SimpleMenuProvider(
                 (id, inv, pl) -> new InvMenu(id, inv, ic, ro),
                 Component.literal(target.getGameProfile().name() + "'s Inventory")));
+        soundTo(viewer, "minecraft:block.chest.open");
         return 1;
     }
 
